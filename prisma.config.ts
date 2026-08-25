@@ -1,9 +1,8 @@
-import { defineConfig } from "@prisma/internals";
+import { defineConfig } from "@prisma/config";
 
 export default defineConfig({
-  datamodelPath: "./schema.prisma",
+  schema: "prisma/schema.prisma",
   datasource: {
-    provider: "postgresql",
-    
+    url: process.env.DATABASE_URL,
   },
 });

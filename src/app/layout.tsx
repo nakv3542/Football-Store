@@ -20,11 +20,11 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className={inter.className}>
-        <Navbar />
         <Providers>
+          <Navbar />
           <main className="min-h-screen">{children}</main>
+          <Footer />
         </Providers>
-        <Footer />
       </body>
     </html>
   );
