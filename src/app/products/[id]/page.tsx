@@ -1,8 +1,6 @@
 "use client";
 import { use, useState } from "react";
 import { useCartStore } from "@/store/cartStore";
-const addItem = useCartStore((s) => s.addItem);
-
 import { products } from "@/lib/products-data";
 import Link from "next/link";
 import {
@@ -20,6 +18,7 @@ import {
 import ProductCard from "@/components/products/ProductCard";
 
 export default function ProductDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const addItem = useCartStore((s) => s.addItem);
   const { id } = use(params);
   const product = products.find((p) => p.id === id);
 

@@ -4,40 +4,53 @@ import { Badge } from "@/components/ui/badge";
 import { DollarSign, Package, ShoppingCart, Users } from "lucide-react";
 import Link from "next/link";
 
+export const dynamic = "force-dynamic";
+
 export default async function AdminDashboard() {
-  // Total products
-  const totalProducts = await prisma.product.count();
+  let totalProducts = 0;
+  let featuredProducts = 0;
+  let totalOrders = 0;
+  let pendingOrders = 0;
+  let totalRevenue = { _sum: { total: 0 } };
+  let recentOrders: any[] = [];
+  let revenueByCategory: any[] = [];
 
-  // Featured products
-  const featuredProducts = await prisma.product.count({
-    where: { featured: true },
-  });
+  try {
+    const [
+      productsCount,
+      featuredCount,
+      ordersCount,
+      pendingCount,
+      revenue,
+      orders,
+      categories,
+    ] = await Promise.all([
+      prisma.product.count(),
+      prisma.product.count({ where: { featured: true } }),
+      prisma.order.count(),
+      prisma.order.count({ where: { status: "pending" } }),
+      prisma.order.aggregate({ _sum: { total: true } }),
+      prisma.order.findMany({
+        take: 5,
+        orderBy: { createdAt: "desc" },
+        include: { items: true },
+      }),
+      prisma.product.groupBy({
+        by: ["category"],
+        _sum: { price: true },
+      }),
+    ]);
 
-  // Total orders
-  const totalOrders = await prisma.order.count();
-
-  // Pending orders
-  const pendingOrders = await prisma.order.count({
-    where: { status: "pending" },
-  });
-
-  // Total revenue
-  const totalRevenue = await prisma.order.aggregate({
-    _sum: { total: true },
-  });
-
-  // Recent orders
-  const recentOrders = await prisma.order.findMany({
-    take: 5,
-    orderBy: { createdAt: "desc" },
-    include: { items: true },
-  });
-
-  // Revenue by category
-  const revenueByCategory = await prisma.product.groupBy({
-    by: ["category"],
-    _sum: { price: true },
-  });
+    totalProducts = productsCount;
+    featuredProducts = featuredCount;
+    totalOrders = ordersCount;
+    pendingOrders = pendingCount;
+    totalRevenue = revenue as any;
+    recentOrders = orders;
+    revenueByCategory = categories;
+  } catch (error) {
+    console.error("Admin dashboard data fetch error:", error);
+  }
 
   return (
     <div className="space-y-8">
@@ -103,7 +116,7 @@ export default async function AdminDashboard() {
           <p className="text-sm text-muted-foreground">
             Latest 5 orders in your store
           </p>
-        </div>
+        </CardHeader>
 
         <CardContent>
           <div className="space-y-4">

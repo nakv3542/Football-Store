@@ -2,12 +2,14 @@ import { NextRequest, NextResponse } from "next/server";
 import { stripe } from "@/lib/stripe";
 import { prisma } from "@/lib/prisma";
 import { headers } from "next/headers";
+import type Stripe from "stripe";
 
 const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET!;
 
 export async function POST(request: NextRequest) {
   const body = await request.text();
-  const signature = headers().get("stripe-signature")!;
+  const headerList = await headers();
+  const signature = headerList.get("stripe-signature") || "";
 
   let event: Stripe.Event;
 
@@ -35,11 +37,11 @@ export async function POST(request: NextRequest) {
           data: {
             userId: "anonymous", // Will add user auth later
             status: "completed",
-            total: parseFloat(session.amount_total!) / 100,
+            total: (session.amount_total ?? 0) / 100,
             shipping: 0,
-            address: session.shipping_details?.address?.line1 || "N/A",
-            city: session.shipping_details?.address?.city || "N/A",
-            country: session.shipping_details?.address?.country || "N/A",
+            address: session.customer_details?.address?.line1 || (session as any).shipping_details?.address?.line1 || "N/A",
+            city: session.customer_details?.address?.city || (session as any).shipping_details?.address?.city || "N/A",
+            country: session.customer_details?.address?.country || (session as any).shipping_details?.address?.country || "N/A",
             phone: session.customer_details?.phone || "N/A",
             items: {
               create: items.map((item: any) => ({
